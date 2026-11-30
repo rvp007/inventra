@@ -246,7 +246,7 @@ function startLiveSync() {
     } catch (_) {
       // Silently ignore transient polling blips
     }
-  }, 5000);
+  }, 15000);
 }
 
 function stopLiveSync() {
@@ -310,12 +310,36 @@ async function go(page, skipRefresh = false) {
   renderNav();
   $('#sidebar')?.classList.remove('open');
 
-  if (!skipRefresh && page !== 'details') {
-    try {
-      await refreshData();
-    } catch (e) {
-      toast(e.message, true);
+  const hasCachedData = Boolean(dashData && dashData.stats && allAssets.length);
+  if (hasCachedData || page === 'details') {
+    if (page === 'browse' && allAssets.length) {
+      const qLow = (searchFilters.q || '').trim().toLowerCase();
+      searchResults = allAssets.filter(a => {
+        if (searchFilters.lab && a.lab?.lab_id !== searchFilters.lab) return false;
+        if (searchFilters.status && a.status !== searchFilters.status) return false;
+        if (qLow && !(`${a.name} ${a.asset_tag} ${a.serial_number} ${a.category} ${a.lab?.lab_name || ''}`).toLowerCase().includes(qLow)) return false;
+        return true;
+      });
     }
+    renderPage();
+    if (!skipRefresh && page !== 'details') {
+      refreshData()
+        .then(() => {
+          const activeTag = document.activeElement?.tagName;
+          const modalOpen = $('#genericModal')?.classList.contains('show');
+          if (currentPage === page && !modalOpen && !['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) {
+            renderPage();
+          }
+        })
+        .catch(() => {});
+    }
+    return;
+  }
+
+  try {
+    await refreshData();
+  } catch (e) {
+    toast(e.message, true);
   }
   renderPage();
 }

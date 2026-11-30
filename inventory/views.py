@@ -327,6 +327,18 @@ def api_dashboard(request):
             'tone': tone,
         })
 
+    asset_stats = scoped_assets.aggregate(
+        total_assets=Count('asset_id'),
+        available_assets=Count('asset_id', filter=Q(status='AVAILABLE')),
+        maintenance_assets=Count('asset_id', filter=Q(status='MAINTENANCE')),
+        low_stock_count=Count('asset_id', filter=Q(stock_quantity__lte=F('low_stock_threshold'))),
+    )
+    tx_stats = all_tx_qs.aggregate(
+        pending_requests_count=Count('transaction_id', filter=Q(request_status='PENDING')),
+        active_loans_count=Count('transaction_id', filter=Q(request_status='APPROVED')),
+        overdue_count=Count('transaction_id', filter=Q(request_status='APPROVED', due_date__lt=now)),
+    )
+
     return JsonResponse({
         'server_time': now.isoformat(),
         'role': role,
@@ -336,13 +348,13 @@ def api_dashboard(request):
             'lab_code': assigned_lab.lab_code,
         } if assigned_lab else None,
         'stats': {
-            'total_assets': scoped_assets.count(),
-            'available_assets': scoped_assets.filter(status='AVAILABLE').count(),
-            'maintenance_assets': scoped_assets.filter(status='MAINTENANCE').count(),
-            'low_stock_count': low_stock_qs.count(),
-            'overdue_count': overdue_qs.count(),
-            'pending_requests_count': pending_qs.count(),
-            'active_loans_count': active_qs.count(),
+            'total_assets': asset_stats['total_assets'],
+            'available_assets': asset_stats['available_assets'],
+            'maintenance_assets': asset_stats['maintenance_assets'],
+            'low_stock_count': asset_stats['low_stock_count'],
+            'overdue_count': tx_stats['overdue_count'],
+            'pending_requests_count': tx_stats['pending_requests_count'],
+            'active_loans_count': tx_stats['active_loans_count'],
             'active_reservations_count': reservations_qs.filter(status='ACTIVE').count(),
             'open_maintenance_tickets': tickets_qs.filter(resolution_status='OPEN').count(),
         },
