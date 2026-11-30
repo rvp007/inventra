@@ -13,7 +13,6 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError, PermissionDenied
-from django.db.models import F, Count
 from django.http import JsonResponse, HttpResponse
 from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
@@ -403,7 +402,6 @@ def api_universal_search(request):
     return JsonResponse({'count': len(results), 'results': results})
 
 
-@require_http_methods(["GET"])
 def _resolve_qr_asset(raw_query: str):
     q = (raw_query or '').strip()
     if not q:

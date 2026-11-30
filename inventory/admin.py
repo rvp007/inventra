@@ -9,11 +9,11 @@ admin.site.index_title = "Welcome to INVENTRA Inventory Management"
 
 @admin.register(UserProfile)
 class UserProfileAdmin(ImportExportModelAdmin):
-    list_display = ('user', 'role', 'department', 'penalty_flags')
-    list_filter = ('role', 'department')
+    list_display = ('user', 'role', 'assigned_lab', 'department', 'penalty_flags')
+    list_filter = ('role', 'assigned_lab', 'department')
     search_fields = ('user__username', 'user__email', 'department')
-
 @admin.register(Lab)
+
 class LabAdmin(ImportExportModelAdmin):
     list_display = ('lab_name', 'lab_code', 'in_charge', 'lab_id')
     search_fields = ('lab_name', 'lab_code')

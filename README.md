@@ -1,2 +1,3 @@
-# SCALE
+# INVENTRA
+
 Smart Laboratory Management
